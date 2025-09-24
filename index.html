@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Letter Grid Animation with Key Highlight</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    padding: 20px;
+    margin: 0;
+    background: #f7f7f7;
+    box-sizing: border-box;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(17, 1fr);
+    width: 100%;
+    gap: 0.3vw;
+    margin-bottom: 20px;
+  }
+  .tile {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #fff;
+    border: 0.2vw solid #333;
+    font-size: 2vw;
+    font-weight: bold;
+    transition: transform 0.3s, opacity 0.3s;
+    transform-origin: center;
+    aspect-ratio: 1 / 1;
+  }
+  .digit {
+    color: blue;
+  }
+  .flip-out {
+    transform: scaleX(0);
+    opacity: 0;
+  }
+  .flip-in {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+
+  /* Substitution key (faded colors) */
+  .key {
+    display: grid;
+    grid-template-columns: repeat(13, 1fr);
+    width: 75%;
+    margin: 0 auto 20px auto;
+    gap: 6px;
+  }
+  .key-item {
+    background: #ececec;
+    border: 1px solid #aaa;
+    border-radius: 6px;
+    padding: 6px;
+    display: flex;
+    justify-content: space-between;
+    font-size: 1.2vw;
+    box-sizing: border-box;
+    color: #555;
+    transition: background 0.2s, border-color 0.2s;
+  }
+  .key-letter {
+    font-weight: bold;
+  }
+  .key-digit {
+    color: #4477cc;
+    font-weight: bold;
+  }
+  /* Highlighted key card */
+  .highlight {
+    background: #ffeaa7; /* soft yellow */
+    border-color: #f1c40f;
+  }
+
+  .controls {
+    margin-bottom: 15px;
+  }
+  .slider-label {
+    font-size: 1rem;
+    margin-right: 8px;
+  }
+  input[type=range] {
+    width: 200px;
+  }
+  button {
+    padding: 10px 20px;
+    font-size: 1rem;
+    border-radius: 8px;
+    border: none;
+    background: #333;
+    color: #fff;
+    cursor: pointer;
+  }
+  button:hover {
+    background: #555;
+  }
+</style>
+</head>
+<body>
+
+<div class="grid" id="grid"></div>
+
+<!-- Substitution Key -->
+<div class="key" id="key"></div>
+
+<div class="controls">
+  <label for="speedSlider" class="slider-label">Animation Speed:</label>
+  <input type="range" id="speedSlider" min="0.25" max="2" step="0.05" value="1">
+  <span id="speedValue">1.0x</span>
+</div>
+
+<button id="startBtn">Start Animation</button>
+
+<script>
+  const row1 = "YNSETAI1DOBP7AORT";
+  const row2 = "RDFNOPTIYRGAIWN";
+  const letters = row1 + row2;
+  const grid = document.getElementById("grid");
+  const key = document.getElementById("key");
+
+  // Render tiles
+  for (let ch of letters) {
+    const div = document.createElement("div");
+    div.className = "tile";
+    div.textContent = ch;
+    if (/\d/.test(ch)) div.classList.add("digit");
+    grid.appendChild(div);
+  }
+
+  const tiles = document.querySelectorAll(".tile");
+
+  function letterToOmittedNum(ch) {
+    if (!/[A-Z]/.test(ch)) return ch;
+    const value = ch.charCodeAt(0) - 64;
+    return value >= 10 ? String(value % 10) : String(value);
+  }
+
+  // Build substitution key and keep references
+  const keyItems = {};
+  for (let i = 0; i < 26; i++) {
+    const letter = String.fromCharCode(65 + i);
+    const num = letterToOmittedNum(letter);
+    const div = document.createElement("div");
+    div.className = "key-item";
+    div.innerHTML = `<span class="key-letter">${letter}</span> <span class="key-digit">${num}</span>`;
+    key.appendChild(div);
+    keyItems[letter] = div; // save reference for highlighting
+  }
+
+  // Slider for speed
+  const speedSlider = document.getElementById("speedSlider");
+  const speedValue = document.getElementById("speedValue");
+  let speedMultiplier = parseFloat(speedSlider.value);
+  speedSlider.addEventListener("input", () => {
+    speedMultiplier = parseFloat(speedSlider.value);
+    speedValue.textContent = speedMultiplier.toFixed(2) + "x";
+  });
+
+  async function animateTiles() {
+    for (let i = 0; i < tiles.length; i++) {
+      const tile = tiles[i];
+      const ch = tile.textContent;
+
+      // Skip original digits
+      if (/\d/.test(ch) && (ch === "1" || ch === "7")) continue;
+
+      const replacement = letterToOmittedNum(ch);
+      if (replacement === ch) continue;
+
+      // Highlight corresponding key card
+      if (keyItems[ch]) keyItems[ch].classList.add("highlight");
+
+      tile.classList.add("flip-out");
+      await new Promise(r => setTimeout(r, 300 / speedMultiplier));
+      tile.textContent = replacement;
+      tile.classList.remove("flip-out");
+      tile.classList.add("digit", "flip-in");
+      await new Promise(r => setTimeout(r, 300 / speedMultiplier));
+      tile.classList.remove("flip-in");
+
+      // Remove highlight
+      if (keyItems[ch]) keyItems[ch].classList.remove("highlight");
+
+      await new Promise(r => setTimeout(r, 100 / speedMultiplier));
+    }
+  }
+
+  document.getElementById("startBtn").addEventListener("click", animateTiles);
+</script>
+
+</body>
+</html>
